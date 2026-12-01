@@ -97,7 +97,7 @@ public class SpexregisterClientConfig {
      * Medlemskap's GraphQL API, with the same service account (it holds {@code REVIVAL} on {@code fgv-membership}).
      */
     @Bean
-    public HttpSyncGraphQlClient medlemskapGraphQlClient(@Value("${revival.medlemskap.graphql-url}") final String url,
+    public HttpSyncGraphQlClient medlemskapGraphQlClient(@Value("${revival.membership.graphql-url}") final String url,
                                                          final OAuth2AuthorizedClientManager spexregisterAuthorizedClientManager) {
         return HttpSyncGraphQlClient.builder(RestClient.builder()
                         .requestFactory(ClientHttpRequestFactoryBuilder.detect().build(HttpClientSettings.defaults()
