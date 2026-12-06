@@ -118,9 +118,9 @@ public abstract class AbstractIntegrationTest {
     private static final String SEEDED_BUDGET_CATEGORY_NAMES = "'Biljetter föreställning', 'Biljetter kalas', 'Spexpengar', 'Sponsring', "
             + "'Övriga intäkter', 'Lokaler', 'Mat och dryck', 'Kalas', 'Teknik', 'Kostym och smink', 'Rekvisita och kulisser', 'Marknadsföring', "
             + "'Tryck', 'Springare', 'Administration', 'Övriga kostnader'";
-    private static final String SEEDED_LINK_SERVICES = "'SPEXFLIX', 'MANUSARKIV', 'SPEXIPEDIA', 'SPEXIFY', 'LATARKIV', 'GOOGLE_DRIVE', 'DROPBOX', "
+    private static final String SEEDED_LINK_SERVICES = "'SPEXFLIX', 'SPEXARKIVET', 'SPEXIPEDIA', 'SPEXIFY', 'SPEXGRAM', 'GOOGLE_DRIVE', 'DROPBOX', "
             + "'YOUTUBE', 'ONEDRIVE'";
-    private static final String SEEDED_LINK_SERVICE_NAMES = "'Spexflix', 'Manusarkiv', 'Spexipedia', 'Spexify', 'Låtarkiv', 'Google Drive', "
+    private static final String SEEDED_LINK_SERVICE_NAMES = "'Spexflix', 'Spexarkivet', 'Spexipedia', 'Spexify', 'Spexgram', 'Google Drive', "
             + "'Dropbox', 'YouTube', 'OneDrive'";
     private static final String REALM = "fgv";
     // The secret of fgv-revival in the committed realm copy, not a real secret
@@ -452,7 +452,7 @@ public abstract class AbstractIntegrationTest {
         jdbcClient.sql("DELETE FROM link_service WHERE created_by <> 'system'").update();
         jdbcClient.sql("UPDATE link_service SET version = 0, retired_at = NULL, position = FIELD(id, " + SEEDED_LINK_SERVICES + ") - 1, "
                 + "name_sv = ELT(FIELD(id, " + SEEDED_LINK_SERVICES + "), " + SEEDED_LINK_SERVICE_NAMES + "), "
-                + "name_en = IF(id = 'LATARKIV', 'Song archive', NULL), "
+                + "name_en = NULL, "
                 + "home_url = ELT(FIELD(id, " + SEEDED_LINK_SERVICES + "), NULL, NULL, NULL, NULL, NULL, 'https://drive.google.com/', "
                 + "'https://www.dropbox.com/', 'https://www.youtube.com/', 'https://onedrive.live.com/')").update();
         jdbcClient.sql("""

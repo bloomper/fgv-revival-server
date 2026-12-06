@@ -1,5 +1,5 @@
 # Materials and inventory. Materials are links to where files are kept: FGV's applications
-# (Spexflix, Manusarkiv, Spexipedia, Spexify, Låtarkiv) or services such as Google Drive. Nothing is stored here.
+# (Spexflix, Spexarkivet, Spexipedia, Spexify, Spexgram) or services such as Google Drive. Nothing is stored here.
 # Materials and inventory items are removed, never deleted.
 
 enum MaterialCategory {

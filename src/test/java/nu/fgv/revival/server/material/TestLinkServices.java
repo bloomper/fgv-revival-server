@@ -34,7 +34,7 @@ final class TestLinkServices {
         final List<LinkService> services = new ArrayList<>();
 
         services.add(service("SPEXFLIX", "Spexflix", 0));
-        services.add(service("LATARKIV", "Låtarkiv", 1));
+        services.add(service("SPEXARKIVET", "Spexarkivet", 1));
         services.add(service("GOOGLE_DRIVE", "Google Drive", 2, "drive.google.com", "docs.google.com"));
         services.add(service("YOUTUBE", "YouTube", 3, "youtube.com", "youtu.be"));
         services.add(service("ONEDRIVE", "OneDrive", 4, "onedrive.live.com", "1drv.ms", "sharepoint.com"));

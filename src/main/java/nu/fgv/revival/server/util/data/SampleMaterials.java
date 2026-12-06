@@ -55,11 +55,11 @@ class SampleMaterials {
         final Material script = material(revivalId, "Manus", "https://docs.google.com/document/d/exempel-manus", "GOOGLE_DRIVE",
                 MaterialCategory.SCRIPT, MaterialVisibility.PARTICIPANTS, "Senaste versionen, med strykningarna från första läsningen");
 
-        material(revivalId, "Noter till sångerna", "https://latarkiv.example.org/spex/exempel", "LATARKIV", MaterialCategory.SHEET_MUSIC,
+        material(revivalId, "Noter till sångerna", "https://spexarkivet.example.org/spex/exempel", "SPEXARKIVET", MaterialCategory.SHEET_MUSIC,
                 MaterialVisibility.PARTICIPANTS, null);
         material(revivalId, "Originaluppsättningen på film", "https://spexflix.example.org/spex/exempel", "SPEXFLIX", MaterialCategory.VIDEO,
                 MaterialVisibility.PARTICIPANTS, null);
-        material(revivalId, "Manus från originaluppsättningen", "https://manusarkiv.example.org/spex/exempel", "MANUSARKIV", MaterialCategory.SCRIPT,
+        material(revivalId, "Manus från originaluppsättningen", "https://spexarkivet.example.org/spex/exempel", "SPEXARKIVET", MaterialCategory.SCRIPT,
                 MaterialVisibility.STEERING_GROUP, null);
         material(revivalId, "Repetitionsfilmer", "https://youtu.be/exempel", "YOUTUBE", MaterialCategory.RECORDING, MaterialVisibility.PARTICIPANTS,
                 "Dansnumren, filmade på rephelg 1");

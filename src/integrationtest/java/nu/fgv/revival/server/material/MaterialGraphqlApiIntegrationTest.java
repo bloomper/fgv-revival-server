@@ -248,7 +248,7 @@ class MaterialGraphqlApiIntegrationTest extends AbstractIntegrationTest {
     void theSuperAdminKeepsTheLinkServices() {
         execute(DIRECTEUR, SERVICES, Map.of()).path("linkServices[0].hosts").entityList(String.class).hasSize(0);
         execute(DIRECTEUR, SERVICES, Map.of()).path("linkServices[*].id").entityList(String.class)
-                .containsExactly("SPEXFLIX", "MANUSARKIV", "SPEXIPEDIA", "SPEXIFY", "LATARKIV", "GOOGLE_DRIVE", "DROPBOX", "YOUTUBE", "ONEDRIVE");
+                .containsExactly("SPEXFLIX", "SPEXARKIVET", "SPEXIPEDIA", "SPEXIFY", "SPEXGRAM", "GOOGLE_DRIVE", "DROPBOX", "YOUTUBE", "ONEDRIVE");
 
         final String update = "mutation($id: ID!, $v: Int!, $input: LinkServiceInput!) { linkServiceUpdate(id: $id, version: $v, input: $input) { hosts homeUrl version } }";
         final Map<String, Object> input = Map.of("name", Map.of("sv", "Spexflix"), "hosts", List.of("Spexflix.example.org"),
