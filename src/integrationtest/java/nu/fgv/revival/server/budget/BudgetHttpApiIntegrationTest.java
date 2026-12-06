@@ -138,10 +138,33 @@ class BudgetHttpApiIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void tiffAndSvgReceiptsAreKeptAsTheyAreAndOnlyDownloaded() {
+        final byte[] tiff = "II*\u0000\u0008\u0000\u0000\u0000\u0000\u0000".getBytes(StandardCharsets.ISO_8859_1);
+        final byte[] svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"1\" height=\"1\"/></svg>".getBytes(StandardCharsets.UTF_8);
+
+        upload(STEERING_GROUP, "kvitto.tiff", tiff).expectStatus().isOk()
+                .expectBody().jsonPath("$.contentType").isEqualTo("image/tiff");
+        upload(STEERING_GROUP, "kvitto.svg", svg).expectStatus().isOk()
+                .expectBody().jsonPath("$.contentType").isEqualTo("image/svg+xml");
+        restTestClient().get().uri("/api/transactions/{id}/receipt", transaction)
+                .header(HttpHeaders.AUTHORIZATION, token(OBSERVER))
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().contentType("image/svg+xml")
+                .expectHeader().valueEquals("Content-Security-Policy", "default-src 'none'; sandbox")
+                .expectHeader().value(HttpHeaders.CONTENT_DISPOSITION, value -> assertThat(value).startsWith("attachment"))
+                .expectBody(byte[].class).isEqualTo(svg);
+    }
+
+    @Test
     void onlyReceiptFilesAreAccepted() {
-        upload(STEERING_GROUP, "kvitto.png", "<svg onload=alert(1)>".getBytes(StandardCharsets.UTF_8)).expectStatus().isBadRequest()
+        upload(STEERING_GROUP, "kvitto.png", "<html><body>kvitto</body></html>".getBytes(StandardCharsets.UTF_8)).expectStatus().isBadRequest()
                 .expectBody().jsonPath("$.code").isEqualTo("BAD_REQUEST")
-                .jsonPath("$.message").isEqualTo("A receipt must be a PDF, or a JPEG, PNG, WebP, GIF or HEIC image.");
+                .jsonPath("$.message").isEqualTo("A receipt must be a PDF, or a JPEG, PNG, WebP, GIF, TIFF, HEIC or SVG image.");
+        upload(STEERING_GROUP, "kvitto.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\" onload=\"alert(1)\"><script>alert(2)</script></svg>"
+                .getBytes(StandardCharsets.UTF_8)).expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.code").isEqualTo("BAD_REQUEST")
+                .jsonPath("$.message").isEqualTo("The SVG image holds scripts or links to other files, which receipts may not.");
         upload(STEERING_GROUP, "tom.pdf", new byte[0]).expectStatus().isBadRequest();
         upload(STEERING_GROUP, "stor.pdf", new byte[11 * 1024 * 1024]).expectStatus().value(status -> assertThat(status).isIn(400, 413));
     }
