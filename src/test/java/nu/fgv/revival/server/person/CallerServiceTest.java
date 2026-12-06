@@ -27,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -40,6 +41,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static nu.fgv.revival.server.TestUuids.uuid;
 import static nu.fgv.revival.server.TestUuids.withUuids;
@@ -48,6 +54,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 /**
@@ -126,6 +133,42 @@ class CallerServiceTest {
         authenticate("kim@example.org", true, "Kim", "SUPER_ADMIN");
 
         assertThatThrownBy(() -> service.current()).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void simultaneousFirstRequestsInsertThePersonOnce() throws Exception {
+        final AtomicReference<Person> stored = new AtomicReference<>();
+        final CountDownLatch start = new CountDownLatch(1);
+
+        when(personRepository.findByExternalId(SUBJECT)).thenAnswer(_ -> Optional.ofNullable(stored.get()));
+        when(personRepository.saveAndFlush(any())).thenAnswer(invocation -> {
+            final Person person = invocation.getArgument(0);
+
+            Thread.sleep(20);
+            if (person.getId() == null) {
+                person.setId(5L);
+                person.setUuid(uuid(5L));
+                if (!stored.compareAndSet(null, person)) {
+                    throw new DataIntegrityViolationException("duplicate");
+                }
+            }
+            return person;
+        });
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(5)) {
+            final List<Future<Optional<Caller>>> results = java.util.stream.IntStream.range(0, 5)
+                    .mapToObj(_ -> executor.submit(() -> {
+                        authenticate("kim@example.org", true, "Kim", "USER");
+                        start.await();
+                        return service.resolveEarly();
+                    })).toList();
+
+            start.countDown();
+            for (final Future<Optional<Caller>> result : results) {
+                assertThat(result.get()).isPresent();
+            }
+        }
+        verify(personRepository, times(1)).saveAndFlush(any());
     }
 
     @Test
