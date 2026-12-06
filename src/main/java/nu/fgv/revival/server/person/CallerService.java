@@ -42,6 +42,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.locks.ReentrantLock;
 
 import static org.springframework.util.StringUtils.hasText;
 
@@ -62,6 +65,7 @@ public class CallerService {
     private final PersonRepository personRepository;
     private final RevivalMemberRepository memberRepository;
     private final TransactionTemplate transactionTemplate;
+    private final ConcurrentMap<String, ReentrantLock> resolving = new ConcurrentHashMap<>();
 
     public CallerService(final PersonRepository personRepository,
                          final RevivalMemberRepository memberRepository,
@@ -151,12 +155,21 @@ public class CallerService {
     }
 
     private Caller resolve(final Jwt jwt, final Set<GlobalRole> globalRoles) {
+        // A page fires several requests at once; one at a time per person keeps their first ones from racing to insert
+        final ReentrantLock lock = resolving.computeIfAbsent(String.valueOf(jwt.getSubject()), _ -> new ReentrantLock());
+
+        lock.lock();
         try {
             return Objects.requireNonNull(transactionTemplate.execute(_ -> resolveInTransaction(jwt, globalRoles)));
         } catch (final DataIntegrityViolationException e) {
-            // Two first requests from the same person raced to insert them; the second sees the first's row
+            // Another instance of the server inserted them first; the retry sees their row
             log.debug("Retrying caller resolution after a concurrent insert");
             return Objects.requireNonNull(transactionTemplate.execute(_ -> resolveInTransaction(jwt, globalRoles)));
+        } finally {
+            if (!lock.hasQueuedThreads()) {
+                resolving.remove(String.valueOf(jwt.getSubject()), lock);
+            }
+            lock.unlock();
         }
     }
 
