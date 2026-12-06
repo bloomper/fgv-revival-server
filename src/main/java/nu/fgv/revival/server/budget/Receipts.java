@@ -15,6 +15,7 @@
  */
 package nu.fgv.revival.server.budget;
 
+import nu.fgv.revival.server.util.SafeSvg;
 import nu.fgv.revival.server.util.error.BadRequestException;
 import org.jspecify.annotations.Nullable;
 
@@ -23,8 +24,10 @@ import java.util.Arrays;
 import java.util.Set;
 
 /**
- * What a receipt file may be: a PDF or a JPEG, PNG, HEIC or WebP image of at most 10 MB. The type is read
- * from the file's first bytes, never taken from the client alone.
+ * What a receipt file may be: a PDF or a JPEG, PNG, WebP, GIF, TIFF, HEIC/HEIF or SVG image of at most 10 MB. The type
+ * is read from the file's content, never taken from the client alone. An SVG must be free of script and external
+ * references ({@link SafeSvg}). Receipts are only ever downloaded as attachments, so a type a browser cannot show
+ * (TIFF, HEIC) is kept as it is.
  *
  * @author Anders Jacobsson
  * @since 1.0
@@ -37,6 +40,9 @@ public final class Receipts {
     public static final String PNG = "image/png";
     public static final String HEIC = "image/heic";
     public static final String WEBP = "image/webp";
+    public static final String GIF = "image/gif";
+    public static final String TIFF = "image/tiff";
+    public static final String SVG = SafeSvg.MEDIA_TYPE;
 
     private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
     private static final Set<String> HEIC_BRANDS = Set.of("heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1");
@@ -60,6 +66,9 @@ public final class Receipts {
         if (type == null) {
             throw new BadRequestException("error.receipt.type");
         }
+        if (SVG.equals(type) && !SafeSvg.isSafe(content)) {
+            throw new BadRequestException("error.receipt.svg");
+        }
         return type;
     }
 
@@ -76,9 +85,18 @@ public final class Receipts {
         if (startsWith(content, 0, ascii("RIFF")) && startsWith(content, 8, ascii("WEBP"))) {
             return WEBP;
         }
+        if (startsWith(content, 0, ascii("GIF87a")) || startsWith(content, 0, ascii("GIF89a"))) {
+            return GIF;
+        }
         if (startsWith(content, 4, ascii("ftyp")) && content.length >= 12
                 && HEIC_BRANDS.contains(new String(content, 8, 4, StandardCharsets.US_ASCII))) {
             return HEIC;
+        }
+        if (startsWith(content, 0, ascii("II*\u0000")) || startsWith(content, 0, ascii("MM\u0000*"))) {
+            return TIFF;
+        }
+        if (SafeSvg.isSvg(content)) {
+            return SVG;
         }
         return null;
     }
@@ -111,6 +129,9 @@ public final class Receipts {
             case PNG -> ".png";
             case HEIC -> ".heic";
             case WEBP -> ".webp";
+            case GIF -> ".gif";
+            case TIFF -> ".tif";
+            case SVG -> ".svg";
             default -> "";
         };
     }

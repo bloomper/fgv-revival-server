@@ -54,18 +54,36 @@ class ReceiptsTest {
         assertThat(Receipts.type(PNG)).isEqualTo(Receipts.PNG);
         assertThat(Receipts.type(bytes("JFIF", 0xFF, 0xD8, 0xFF, 0xE0))).isEqualTo(Receipts.JPEG);
         assertThat(Receipts.type(bytes("RIFF\u0024\u0000\u0000\u0000WEBPVP8 "))).isEqualTo(Receipts.WEBP);
+        assertThat(Receipts.type(bytes("GIF89a\u0001\u0000\u0001\u0000"))).isEqualTo(Receipts.GIF);
+        assertThat(Receipts.type(bytes("GIF87a\u0001\u0000\u0001\u0000"))).isEqualTo(Receipts.GIF);
         assertThat(Receipts.type(bytes("ftypheic\u0000\u0000\u0000\u0000", 0, 0, 0, 0x18))).isEqualTo(Receipts.HEIC);
         assertThat(Receipts.type(bytes("ftypmif1\u0000\u0000\u0000\u0000", 0, 0, 0, 0x18))).isEqualTo(Receipts.HEIC);
+        assertThat(Receipts.type(bytes("II*\u0000\u0008\u0000\u0000\u0000"))).isEqualTo(Receipts.TIFF);
+        assertThat(Receipts.type(bytes("MM\u0000*\u0000\u0000\u0000\u0008"))).isEqualTo(Receipts.TIFF);
+        assertThat(Receipts.type(bytes("<?xml version=\"1.0\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"1\" height=\"1\"/></svg>")))
+                .isEqualTo(Receipts.SVG);
     }
 
     @Test
     void otherFilesAreRefusedWhateverTheyAreCalled() {
         assertThatThrownBy(() -> Receipts.type("<svg onload=alert(1)>".getBytes(StandardCharsets.UTF_8)))
-                .isInstanceOf(BadRequestException.class).hasFieldOrPropertyWithValue("detailMessageCode", "error.receipt.type");
+                .isInstanceOf(BadRequestException.class).hasFieldOrPropertyWithValue("detailMessageCode", "error.receipt.svg");
         assertThatThrownBy(() -> Receipts.type("<html><script>".getBytes(StandardCharsets.UTF_8))).isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> Receipts.type(bytes("ftypisom\u0000\u0000", 0, 0, 0, 0x18))).as("an MP4 video").isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> Receipts.type(bytes("RIFF\u0024\u0000\u0000\u0000WAVE"))).as("a WAV sound").isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> Receipts.type(new byte[]{'%', 'P'})).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> Receipts.type(bytes("GIF8"))).as("not a whole GIF signature").isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> Receipts.type(bytes("<html><body>kvitto</body></html>"))).as("HTML").isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void anSvgWithScriptIsRefused() {
+        assertThatThrownBy(() -> Receipts.type(bytes("<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>")))
+                .isInstanceOf(BadRequestException.class)
+                .hasFieldOrPropertyWithValue("detailMessageCode", "error.receipt.svg");
+        assertThatThrownBy(() -> Receipts.type(bytes("<svg xmlns=\"http://www.w3.org/2000/svg\" onload=\"alert(1)\"/>")))
+                .isInstanceOf(BadRequestException.class)
+                .hasFieldOrPropertyWithValue("detailMessageCode", "error.receipt.svg");
     }
 
     @Test
@@ -84,7 +102,10 @@ class ReceiptsTest {
             "../../etc/passwd.png,             image/png,       passwd.png",
             "'  ',                             image/png,       kvitto.png",
             "..,                               image/webp,      kvitto.webp",
-            "dir/,                             image/heic,      kvitto.heic"
+            "dir/,                             image/heic,      kvitto.heic",
+            "'',                               image/gif,       kvitto.gif",
+            "'',                               image/tiff,      kvitto.tif",
+            "'',                               image/svg+xml,   kvitto.svg"
     })
     void onlyTheLastSegmentOfTheNameIsKept(final String name, final String type, final String kept) {
         assertThat(Receipts.filename(name, type)).isEqualTo(kept);

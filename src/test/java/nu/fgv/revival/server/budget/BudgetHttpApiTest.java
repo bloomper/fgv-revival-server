@@ -105,7 +105,7 @@ class BudgetHttpApiTest extends AbstractApiTest {
                         "transaction-receipt-upload",
                         preprocessResponse(prettyPrint()),
                         pathParameters(parameterWithName("id").description("The id of the transaction")),
-                        requestParts(partWithName("file").description("The receipt: PDF, JPEG, PNG, WebP or HEIC, at most 10 MB")),
+                        requestParts(partWithName("file").description("The receipt: PDF, JPEG, PNG, WebP, GIF, TIFF, HEIC/HEIF or SVG (without script or external references), at most 10 MB")),
                         secureRequestHeaders,
                         responseFields(
                                 fieldWithPath("filename").description("The receipt's file name"),

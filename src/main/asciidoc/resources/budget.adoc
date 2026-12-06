@@ -23,6 +23,8 @@ operation::revival-budget-export-get[snippets='security,path-parameters,query-pa
 
 A transaction has at most one receipt.
 Uploading one replaces the one before.
+A receipt is a PDF or a JPEG, PNG, WebP, GIF, TIFF, HEIC/HEIF or SVG image, read from its content; anything else is `400 Bad Request`, as is an SVG with scripts, event handlers, embedded documents, a DOCTYPE or references to other files.
+Receipts are kept as uploaded and only ever downloaded as sandboxed attachments, so formats a browser cannot show (TIFF, HEIC) need no conversion.
 
 [[receipt_upload]]
 === Upload
