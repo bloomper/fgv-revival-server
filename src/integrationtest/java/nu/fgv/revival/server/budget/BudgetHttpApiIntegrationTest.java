@@ -122,10 +122,26 @@ class BudgetHttpApiIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void aGifReceiptIsKeptAsAGif() {
+        final byte[] gif = "GIF89a\u0001\u0000\u0001\u0000\u0000\u0000\u0000;".getBytes(StandardCharsets.ISO_8859_1);
+
+        upload(STEERING_GROUP, "kvitto.gif", gif).expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.filename").isEqualTo("kvitto.gif")
+                .jsonPath("$.contentType").isEqualTo("image/gif");
+        restTestClient().get().uri("/api/transactions/{id}/receipt", transaction)
+                .header(HttpHeaders.AUTHORIZATION, token(OBSERVER))
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().contentType("image/gif")
+                .expectBody(byte[].class).isEqualTo(gif);
+    }
+
+    @Test
     void onlyReceiptFilesAreAccepted() {
         upload(STEERING_GROUP, "kvitto.png", "<svg onload=alert(1)>".getBytes(StandardCharsets.UTF_8)).expectStatus().isBadRequest()
                 .expectBody().jsonPath("$.code").isEqualTo("BAD_REQUEST")
-                .jsonPath("$.message").isEqualTo("A receipt must be a PDF, or a JPEG, PNG, HEIC or WebP image.");
+                .jsonPath("$.message").isEqualTo("A receipt must be a PDF, or a JPEG, PNG, WebP, GIF or HEIC image.");
         upload(STEERING_GROUP, "tom.pdf", new byte[0]).expectStatus().isBadRequest();
         upload(STEERING_GROUP, "stor.pdf", new byte[11 * 1024 * 1024]).expectStatus().value(status -> assertThat(status).isIn(400, 413));
     }

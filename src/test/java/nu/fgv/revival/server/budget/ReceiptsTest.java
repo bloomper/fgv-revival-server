@@ -54,6 +54,8 @@ class ReceiptsTest {
         assertThat(Receipts.type(PNG)).isEqualTo(Receipts.PNG);
         assertThat(Receipts.type(bytes("JFIF", 0xFF, 0xD8, 0xFF, 0xE0))).isEqualTo(Receipts.JPEG);
         assertThat(Receipts.type(bytes("RIFF\u0024\u0000\u0000\u0000WEBPVP8 "))).isEqualTo(Receipts.WEBP);
+        assertThat(Receipts.type(bytes("GIF89a\u0001\u0000\u0001\u0000"))).isEqualTo(Receipts.GIF);
+        assertThat(Receipts.type(bytes("GIF87a\u0001\u0000\u0001\u0000"))).isEqualTo(Receipts.GIF);
         assertThat(Receipts.type(bytes("ftypheic\u0000\u0000\u0000\u0000", 0, 0, 0, 0x18))).isEqualTo(Receipts.HEIC);
         assertThat(Receipts.type(bytes("ftypmif1\u0000\u0000\u0000\u0000", 0, 0, 0, 0x18))).isEqualTo(Receipts.HEIC);
     }
@@ -66,6 +68,7 @@ class ReceiptsTest {
         assertThatThrownBy(() -> Receipts.type(bytes("ftypisom\u0000\u0000", 0, 0, 0, 0x18))).as("an MP4 video").isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> Receipts.type(bytes("RIFF\u0024\u0000\u0000\u0000WAVE"))).as("a WAV sound").isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> Receipts.type(new byte[]{'%', 'P'})).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> Receipts.type(bytes("GIF8"))).as("not a whole GIF signature").isInstanceOf(BadRequestException.class);
     }
 
     @Test
@@ -84,7 +87,8 @@ class ReceiptsTest {
             "../../etc/passwd.png,             image/png,       passwd.png",
             "'  ',                             image/png,       kvitto.png",
             "..,                               image/webp,      kvitto.webp",
-            "dir/,                             image/heic,      kvitto.heic"
+            "dir/,                             image/heic,      kvitto.heic",
+            "'',                               image/gif,       kvitto.gif"
     })
     void onlyTheLastSegmentOfTheNameIsKept(final String name, final String type, final String kept) {
         assertThat(Receipts.filename(name, type)).isEqualTo(kept);

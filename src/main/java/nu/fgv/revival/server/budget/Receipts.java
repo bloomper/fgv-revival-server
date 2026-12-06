@@ -23,7 +23,7 @@ import java.util.Arrays;
 import java.util.Set;
 
 /**
- * What a receipt file may be: a PDF or a JPEG, PNG, HEIC or WebP image of at most 10 MB. The type is read
+ * What a receipt file may be: a PDF or a JPEG, PNG, WebP, GIF or HEIC image of at most 10 MB. The type is read
  * from the file's first bytes, never taken from the client alone.
  *
  * @author Anders Jacobsson
@@ -37,6 +37,7 @@ public final class Receipts {
     public static final String PNG = "image/png";
     public static final String HEIC = "image/heic";
     public static final String WEBP = "image/webp";
+    public static final String GIF = "image/gif";
 
     private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
     private static final Set<String> HEIC_BRANDS = Set.of("heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1");
@@ -76,6 +77,9 @@ public final class Receipts {
         if (startsWith(content, 0, ascii("RIFF")) && startsWith(content, 8, ascii("WEBP"))) {
             return WEBP;
         }
+        if (startsWith(content, 0, ascii("GIF87a")) || startsWith(content, 0, ascii("GIF89a"))) {
+            return GIF;
+        }
         if (startsWith(content, 4, ascii("ftyp")) && content.length >= 12
                 && HEIC_BRANDS.contains(new String(content, 8, 4, StandardCharsets.US_ASCII))) {
             return HEIC;
@@ -111,6 +115,7 @@ public final class Receipts {
             case PNG -> ".png";
             case HEIC -> ".heic";
             case WEBP -> ".webp";
+            case GIF -> ".gif";
             default -> "";
         };
     }
