@@ -94,7 +94,7 @@ dependencies {
     implementation 'org.springaicommunity:mcp-server-security:0.1.14'
     implementation 'org.keycloak:keycloak-admin-client:26.0.13'
     implementation 'org.apache.poi:poi-ooxml:6.0.0'
-    implementation 'com.github.librepdf:openpdf:3.0.6'
+    implementation 'com.github.librepdf:openpdf:4.0.0'
     implementation 'org.commonmark:commonmark:0.33.0'
 
     annotationProcessor 'org.projectlombok:lombok'
