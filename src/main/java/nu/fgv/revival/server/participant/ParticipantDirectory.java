@@ -73,7 +73,8 @@ public class ParticipantDirectory {
         final Map<UUID, Long> internal = participants.stream().collect(Collectors.toMap(Participant::getUuid, Participant::getId, (first, _) -> first));
 
         return dtos.stream().collect(Collectors.toMap(dto -> internal.get(dto.id()),
-                dto -> new Named(internal.get(dto.id()), dto.id(), (dto.firstName() + " " + dto.lastName()).strip(), dto.kind(), dto.position()),
+                dto -> new Named(internal.get(dto.id()), dto.id(), ParticipantName.label(dto.firstName(), dto.lastName(), dto.nickName()),
+                        dto.kind(), dto.position()),
                 (first, _) -> first));
     }
 
