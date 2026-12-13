@@ -40,7 +40,14 @@ public final class ClosingDtos {
     public record SyncPreviewDto(UUID revivalId, String hash, boolean spexregisterRevivalExists,
                                  List<SyncParticipantPreviewDto> participants,
                                  List<ParticipantRef> excluded, @Nullable Integer membershipYear,
+                                 @Nullable SyncPerformancesPreviewDto performances,
                                  @Nullable SyncPaymentPreviewDto payment, @Nullable SyncRunDto lastRun) {
+    }
+
+    /**
+     * What the revival's page in Spexipedia gets from its shows, and whether an earlier run wrote it already.
+     */
+    public record SyncPerformancesPreviewDto(@Nullable LocalDate premiere, List<String> venues, int performances, boolean exists) {
     }
 
     /**

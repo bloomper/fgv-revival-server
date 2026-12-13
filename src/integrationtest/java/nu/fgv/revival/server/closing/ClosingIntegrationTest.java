@@ -266,6 +266,43 @@ class ClosingIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void theRevivalsPageInSpexipediaGetsItsPremiereVenuesAndNumberOfPerformances() throws InterruptedException {
+        final String performances = "query($id: ID!) { syncPreview(revivalId: $id) { performances { premiere venues performances exists } } }";
+
+        execute(SUPER_ADMIN, nu.fgv.revival.server.Documents.UPDATE, Map.of("input", Map.of("id", revival, "version", version(revival),
+                "premiereDate", "2028-04-14", "shows", List.of(
+                        Map.of("date", "2028-04-15", "time", "19:00", "venue", "Stenhammarsalen"),
+                        Map.of("date", "2028-04-14", "time", "19:00", "venue", "Lisebergsteatern"),
+                        Map.of("date", "2028-04-15", "time", "14:00", "venue", "Lisebergsteatern")))));
+        stub("SpexRevivalSetPerformances", "{\"data\": {\"spexRevivalSetPerformances\": {\"premiere\": \"2028-04-14\"}}}");
+
+        // The venues of the shows by date, without repeats; the number of shows
+        execute(DIRECTEUR, performances, Map.of("id", revival))
+                .path("syncPreview.performances.premiere").entity(String.class).isEqualTo("2028-04-14")
+                .path("syncPreview.performances.venues").entityList(String.class).containsExactly("Lisebergsteatern", "Stenhammarsalen")
+                .path("syncPreview.performances.performances").entity(Integer.class).isEqualTo(3)
+                .path("syncPreview.performances.exists").entity(Boolean.class).isEqualTo(false);
+
+        assertThat(awaitFinished(start(DIRECTEUR, hash(DIRECTEUR)))).isEqualTo("DONE");
+        // Written to the revival Spexipedia made, once
+        SPEXREGISTER.verify(1, postRequestedFor(urlEqualTo("/api/graphql")).withRequestBody(containing("SpexRevivalSetPerformances"))
+                .withRequestBody(matchingJsonPath("$.variables.spexId", equalTo("500")))
+                .withRequestBody(matchingJsonPath("$.variables.premiere", equalTo("2028-04-14")))
+                .withRequestBody(matchingJsonPath("$.variables.performances", equalTo("3")))
+                .withRequestBody(matchingJsonPath("$.variables.venues[1]", equalTo("Stenhammarsalen"))));
+        execute(DIRECTEUR, performances, Map.of("id", revival)).path("syncPreview.performances.exists").entity(Boolean.class).isEqualTo(true);
+
+        // Another show changes what Spexipedia gets, so the next sync writes it again
+        execute(SUPER_ADMIN, nu.fgv.revival.server.Documents.UPDATE, Map.of("input", Map.of("id", revival, "version", version(revival),
+                "premiereDate", "2028-04-14",
+                "shows", List.of(Map.of("date", "2028-04-14", "venue", "Lisebergsteatern"), Map.of("date", "2028-04-16", "venue", "Kårhuset")))));
+        execute(DIRECTEUR, performances, Map.of("id", revival))
+                .path("syncPreview.performances.venues").entityList(String.class).containsExactly("Lisebergsteatern", "Kårhuset")
+                .path("syncPreview.performances.performances").entity(Integer.class).isEqualTo(2)
+                .path("syncPreview.performances.exists").entity(Boolean.class).isEqualTo(false);
+    }
+
+    @Test
     void aRunningSyncIsNotStartedTwiceAndSpexregisterDownIsReported() {
         final EntityId person = personId(DIRECTEUR);
 

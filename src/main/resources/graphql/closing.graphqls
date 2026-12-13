@@ -3,6 +3,8 @@
 enum SyncOperation {
     "Create the revival in Spexregister (spexRevivalCreate)."
     REVIVAL
+    "The revival's premiere, venues and number of performances on its page in Spexipedia (spexRevivalSetPerformances)."
+    PERFORMANCES
     "activityCreate + spexActivityCreate for the revival."
     PARTICIPATION
     "taskActivityCreate for the position."
@@ -67,6 +69,8 @@ type SyncPreview {
     "Participants who answered YES but are pending people (did not consent): left out."
     excluded: [ParticipantRef!]!
     membershipYear: Year
+    "What the revival's page in Spexipedia gets from its premiere and shows; null when it has neither."
+    performances: SyncPerformancesPreview
     "The payment request for the memberships the revival pays, when there are any."
     payment: SyncPaymentPreview
     "The latest run, if any."
@@ -76,6 +80,15 @@ type SyncPreview {
 type SyncParticipantPreview {
     participant: ParticipantRef!
     operations: [SyncOperationPreview!]!
+}
+
+"The revival's premiere, its venues (those of its shows, by date, without repeats) and number of performances (its shows), as Spexipedia's page of it gets them; they replace what the page has."
+type SyncPerformancesPreview {
+    premiere: Date
+    venues: [String!]!
+    performances: Int!
+    "An earlier run wrote these, so nothing will be written."
+    exists: Boolean!
 }
 
 type SyncPaymentPreview {

@@ -47,6 +47,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -179,6 +180,12 @@ public class SyncWorker implements DisposableBean {
                 }
             }
             for (final SyncStep step : steps) {
+                // Left pending, like the participants, while the revival is not in Spexipedia
+                if (step.getOperation() == SyncOperation.PERFORMANCES && remoteRevival != null) {
+                    performancesStep(step, revival.getId(), remoteRevival, origin);
+                }
+            }
+            for (final SyncStep step : steps) {
                 if (step.getOperation() == SyncOperation.PAYMENT) {
                     paymentStep(step, revival, actingPerson, origin);
                 }
@@ -222,6 +229,25 @@ public class SyncWorker implements DisposableBean {
             record(step, request.existing() ? SyncStepStatus.EXISTED : SyncStepStatus.DONE, request.requestId(), null, origin);
         } catch (final MedlemskapClient.MedlemskapCallException e) {
             record(step, SyncStepStatus.FAILED, null, e.code(), origin);
+        }
+    }
+
+    /**
+     * The revival's premiere, venues and number of performances on its page in Spexipedia, as its shows are now.
+     */
+    private void performancesStep(final SyncStep step, final Long revivalId, final String remoteRevival, final AuditContext.Origin origin) {
+        try {
+            final SyncPlanner.@Nullable Performances performances = inTransaction(origin,
+                    () -> Optional.ofNullable(SyncPlanner.performances(revivalRepository.findById(revivalId).orElseThrow()))).orElse(null);
+
+            if (performances == null) {
+                record(step, SyncStepStatus.FAILED, null, SpexregisterClient.SpexregisterCallException.NOT_FOUND, origin);
+                return;
+            }
+            spexipedia.setRevivalPerformances(remoteRevival, performances.premiere(), performances.venues(), performances.performances());
+            record(step, SyncStepStatus.DONE, remoteRevival, null, origin);
+        } catch (final SpexregisterClient.SpexregisterCallException e) {
+            record(step, SyncStepStatus.FAILED, null, reason(e), origin);
         }
     }
 
@@ -351,7 +377,7 @@ public class SyncWorker implements DisposableBean {
                                 record(step, SyncStepStatus.DONE, String.valueOf(actor), null, origin);
                             }
                         }
-                        case REVIVAL, PAYMENT -> {
+                        case REVIVAL, PERFORMANCES, PAYMENT -> {
                             // Handled outside the participants
                         }
                     }

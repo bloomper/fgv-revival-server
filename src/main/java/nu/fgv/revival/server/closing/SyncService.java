@@ -136,10 +136,18 @@ public class SyncService {
                         participant.operations().stream().map(operation -> new SyncOperationPreviewDto(operation.operation(), operation.detail(),
                                 operation.exists())).toList())).toList(),
                 plan.excluded().stream().map(participant -> ParticipantRef.of(names.get(participant.getId()))).toList(),
-                revival.getMembershipYear(), plan.payment() == null || revival.getMembershipYear() == null ? null
+                revival.getMembershipYear(), performancesPreview(revival, plan), plan.payment() == null || revival.getMembershipYear() == null ? null
                 : new ClosingDtos.SyncPaymentPreviewDto(revival.getMembershipYear(), SyncPlanner.payers(plan.participants().stream()
                 .map(SyncPlanner.ParticipantPlan::participant).toList()).size(), plan.payment().exists()),
                 lastRun(revivalId));
+    }
+
+    private static ClosingDtos.@Nullable SyncPerformancesPreviewDto performancesPreview(final Revival revival, final SyncPlanner.Plan plan) {
+        final SyncPlanner.@Nullable Performances performances = SyncPlanner.performances(revival);
+
+        return performances == null || plan.performances() == null ? null
+                : new ClosingDtos.SyncPerformancesPreviewDto(performances.premiere(), performances.venues(), performances.performances(),
+                plan.performances().exists());
     }
 
     /**
