@@ -63,6 +63,14 @@ public class SpexipediaClient {
             query Tasks {
                 tasks { id name category { id name actorPresent } }
             }""";
+    private static final String SPEX_REVIVAL_SET_PERFORMANCES = """
+            mutation SpexRevivalSetPerformances($spexId: ID!, $premiere: String, $venues: [String!]!, $performances: Int) {
+                spexRevivalSetPerformances(spexId: $spexId, premiere: $premiere, venues: $venues, performances: $performances) { premiere }
+            }""";
+    /**
+     * The longest venue Spexipedia keeps.
+     */
+    static final int VENUE_MAX_LENGTH = 200;
     private static final String SPEX_REVIVAL_CREATE = """
             mutation SpexRevivalCreate($parentId: ID!, $year: String!) {
                 spexRevivalCreate(parentId: $parentId, year: $year) { id }
@@ -217,6 +225,25 @@ public class SpexipediaClient {
 
             requireValid(response);
             return Objects.requireNonNull(response.field("spexRevivalCreate.id").toEntity(String.class));
+        });
+    }
+
+    /**
+     * Gives a revival's page in Spexipedia its premiere, home venues and number of performances, replacing those it had;
+     * its tours stay. The {@code REVIVAL} role, for a revival only.
+     */
+    public void setRevivalPerformances(final String spexId, final java.time.@Nullable LocalDate premiere, final List<String> venues,
+                                       final int performances) {
+        call(() -> {
+            final ClientGraphQlResponse response = graphQlClient.document(SPEX_REVIVAL_SET_PERFORMANCES)
+                    .variable("spexId", spexId)
+                    .variable("premiere", premiere == null ? null : premiere.toString())
+                    .variable("venues", venues.stream().map(venue -> venue.length() <= VENUE_MAX_LENGTH ? venue : venue.substring(0, VENUE_MAX_LENGTH)).toList())
+                    .variable("performances", performances)
+                    .executeSync();
+
+            requireValid(response);
+            return null;
         });
     }
 

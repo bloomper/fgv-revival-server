@@ -29,6 +29,11 @@ public enum SyncOperation {
      */
     REVIVAL,
     /**
+     * The revival's premiere, venues and number of performances on its page in Spexipedia
+     * ({@code spexRevivalSetPerformances}), once, after the revival.
+     */
+    PERFORMANCES,
+    /**
      * {@code activityCreate} and {@code spexActivityCreate} for the revival.
      */
     PARTICIPATION,

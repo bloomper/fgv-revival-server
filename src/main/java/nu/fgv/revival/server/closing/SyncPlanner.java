@@ -21,6 +21,7 @@ import nu.fgv.revival.server.participant.ParticipantKind;
 import nu.fgv.revival.server.participant.ParticipantRepository;
 import nu.fgv.revival.server.participant.ParticipantResponse;
 import nu.fgv.revival.server.revival.Revival;
+import nu.fgv.revival.server.revival.RevivalShow;
 import nu.fgv.revival.server.spex.SpexareDirectory;
 import nu.fgv.revival.server.spex.SpexipediaClient;
 import nu.fgv.revival.server.spex.SpexregisterClient;
@@ -31,9 +32,12 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -171,6 +175,7 @@ public class SyncPlanner {
         final Map<String, SpexareDirectory.Position> positions = positions();
         final Map<String, SpexareDirectory.VocalPart> vocalParts = vocalParts();
         final @Nullable Operation payment = payment(revival, spexare);
+        final @Nullable Operation performances = performancesOperation(revival);
         final List<ParticipantPlan> plans = new ArrayList<>();
 
         for (final Participant participant : spexare) {
@@ -179,9 +184,11 @@ public class SyncPlanner {
             plans.add(new ParticipantPlan(participant, operations(participant, activity, positions, vocalParts)));
         }
 
-        final Plan unhashed = new Plan(revival.getId(), remoteRevival, revivalOperation, payment, List.copyOf(plans), List.copyOf(excluded), "");
+        final Plan unhashed = new Plan(revival.getId(), remoteRevival, revivalOperation, performances, payment, List.copyOf(plans),
+                List.copyOf(excluded), "");
 
-        return new Plan(revival.getId(), remoteRevival, revivalOperation, payment, unhashed.participants(), unhashed.excluded(), hash(unhashed.planned()));
+        return new Plan(revival.getId(), remoteRevival, revivalOperation, performances, payment, unhashed.participants(), unhashed.excluded(),
+                hash(unhashed.planned()));
     }
 
     /**
@@ -254,6 +261,58 @@ public class SyncPlanner {
     }
 
     /**
+     * A revival's premiere, venues and number of performances as its page in Spexipedia gets them: the venues of its
+     * shows in the shows' order, without repeats; the number of its shows.
+     */
+    public record Performances(@Nullable LocalDate premiere, List<String> venues, int performances) {
+
+        /**
+         * SHA-256 over what is written, for the step's detail and the plan's hash.
+         */
+        public String key() {
+            try {
+                return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest("%s|%s|%d".formatted(premiere,
+                        String.join("\n", venues), performances).getBytes(StandardCharsets.UTF_8)));
+            } catch (final NoSuchAlgorithmException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
+    /**
+     * What Spexipedia gets of the revival's shows; null when it has neither a premiere nor shows.
+     */
+    public static @Nullable Performances performances(final Revival revival) {
+        if (revival.getPremiereDate() == null && revival.getShows().isEmpty()) {
+            return null;
+        }
+
+        final LinkedHashSet<String> venues = new LinkedHashSet<>();
+
+        revival.getShows().stream()
+                .sorted(Comparator.comparing(RevivalShow::getDate)
+                        .thenComparing(RevivalShow::getTime, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(RevivalShow::getVenue, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(RevivalShow::getVenue)
+                .filter(venue -> venue != null && !venue.isBlank())
+                .forEach(venue -> venues.add(venue.strip()));
+        return new Performances(revival.getPremiereDate(), List.copyOf(venues), revival.getShows().size());
+    }
+
+    private @Nullable Operation performancesOperation(final Revival revival) {
+        final @Nullable Performances performances = performances(revival);
+
+        if (performances == null) {
+            return null;
+        }
+
+        final String key = performances.key();
+
+        return new Operation(null, SyncOperation.PERFORMANCES, key, stepRepository.written(revival.getId(), SyncOperation.PERFORMANCES, key,
+                List.of(SyncStepStatus.DONE, SyncStepStatus.EXISTED)), key);
+    }
+
+    /**
      * One operation of the plan; {@code key} identifies what it writes, for the hash.
      */
     public record Operation(@Nullable Long participantId, SyncOperation operation, @Nullable String detail,
@@ -265,21 +324,25 @@ public class SyncPlanner {
 
     /**
      * {@code revival} is the {@link SyncOperation#REVIVAL} operation; {@code spexregisterRevivalId} is Spexregister's
-     * revival when it exists.
+     * revival when it exists; {@code performances} is null when the revival has neither a premiere nor shows.
      */
     public record Plan(Long revivalId, @Nullable String spexregisterRevivalId, Operation revival,
-                       @Nullable Operation payment,
+                       @Nullable Operation performances, @Nullable Operation payment,
                        List<ParticipantPlan> participants,
                        List<Participant> excluded, String hash) {
 
         /**
-         * Everything that would be written, the revival first, then per participant in operation order, then the payment request.
+         * Everything that would be written, the revival and its performances first, then per participant in operation
+         * order, then the payment request.
          */
         public List<Operation> planned() {
             final List<Operation> planned = new ArrayList<>();
 
             if (!revival.exists()) {
                 planned.add(revival);
+            }
+            if (performances != null && !performances.exists()) {
+                planned.add(performances);
             }
             participants.forEach(participant -> participant.operations().stream().filter(operation -> !operation.exists()).forEach(planned::add));
             if (payment != null && !payment.exists()) {

@@ -41,6 +41,16 @@ public interface SyncStepRepository extends JpaRepository<SyncStep, Long> {
     boolean paymentRequested(@Param("revivalId") Long revivalId, @Param("key") String key, @Param("statuses") Collection<SyncStepStatus> statuses);
 
     /**
+     * Whether an earlier run of the revival wrote, or found, what a step of the operation with this key (its detail) writes.
+     */
+    @Query("""
+            SELECT COUNT(s) > 0 FROM SyncStep s
+            WHERE s.operation = :operation AND s.detail = :key AND s.status IN :statuses
+            AND s.runId IN (SELECT r.id FROM SyncRun r WHERE r.revivalId = :revivalId)""")
+    boolean written(@Param("revivalId") Long revivalId, @Param("operation") SyncOperation operation, @Param("key") String key,
+                    @Param("statuses") Collection<SyncStepStatus> statuses);
+
+    /**
      * The id of the revival's latest payment request in Medlemskap, if one was made.
      */
     @Query("""

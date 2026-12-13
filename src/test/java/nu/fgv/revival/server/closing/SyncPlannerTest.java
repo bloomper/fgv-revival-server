@@ -170,6 +170,47 @@ class SyncPlannerTest {
         verify(spexipedia, never()).spexRevivals(anyString());
     }
 
+    private void show(final String date, final @Nullable String time, final @Nullable String venue) {
+        final nu.fgv.revival.server.revival.RevivalShow show = new nu.fgv.revival.server.revival.RevivalShow();
+
+        show.setRevival(revival);
+        show.setDate(java.time.LocalDate.parse(date));
+        show.setTime(time == null ? null : java.time.LocalTime.parse(time));
+        show.setVenue(venue);
+        revival.getShows().add(show);
+    }
+
+    @Test
+    void spexipediaGetsThePremiereTheVenuesOfTheShowsByDateAndTheirNumber() {
+        participants();
+        when(spexipedia.spexRevivals("10")).thenReturn(List.of());
+        assertThat(planner.plan(revival, ACTING).performances()).isNull();
+
+        revival.setPremiereDate(java.time.LocalDate.parse("2028-04-14"));
+        show("2028-04-15", "19:00", " Stenhammarsalen ");
+        show("2028-04-15", "14:00", "Lisebergsteatern");
+        show("2028-04-14", null, "Lisebergsteatern");
+        show("2028-04-16", null, null);
+
+        final SyncPlanner.Performances performances = SyncPlanner.performances(revival);
+
+        assertThat(performances).isEqualTo(new SyncPlanner.Performances(java.time.LocalDate.parse("2028-04-14"),
+                List.of("Lisebergsteatern", "Stenhammarsalen"), 4));
+
+        final SyncPlanner.Plan plan = planner.plan(revival, ACTING);
+
+        assertThat(plan.performances()).isNotNull();
+        assertThat(plan.performances().detail()).isEqualTo(performances.key()).hasSize(64);
+        assertThat(plan.planned()).extracting(SyncPlanner.Operation::operation)
+                .containsExactly(SyncOperation.REVIVAL, SyncOperation.PERFORMANCES);
+
+        // Written by an earlier run: nothing to do; another show changes it
+        when(stepRepository.written(eq(1L), eq(SyncOperation.PERFORMANCES), eq(performances.key()), anyCollection())).thenReturn(true);
+        assertThat(planner.plan(revival, ACTING).planned()).extracting(SyncPlanner.Operation::operation).containsExactly(SyncOperation.REVIVAL);
+        show("2028-04-17", null, "Kårhuset");
+        assertThat(SyncPlanner.performances(revival).key()).isNotEqualTo(performances.key());
+    }
+
     @Test
     void theHashIsStableAndFollowsWhatWouldBeWritten() {
         final Participant anna = participant(1, 7L, ParticipantKind.PARTICIPANT, ParticipantResponse.YES, "TRUMPET", null, false);
