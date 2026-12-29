@@ -21,6 +21,8 @@ import nu.fgv.revival.server.EntityId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.graphql.test.tester.GraphQlTester;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import tools.jackson.databind.JsonNode;
 
 import java.util.List;
@@ -277,6 +279,35 @@ class ParticipantGraphqlApiIntegrationTest extends AbstractIntegrationTest {
         deleted.path("revivalDelete").entity(String.class).isEqualTo(String.valueOf(revival));
         assertThat(jdbcClient.sql("SELECT COUNT(*) FROM participant").query(Integer.class).single()).isZero();
         assertThat(jdbcClient.sql("SELECT COUNT(*) FROM participation_settings").query(Integer.class).single()).isZero();
+    }
+
+    /**
+     * The QR code is asked for by the revival's id: only the participant who owes the fee gets it, from Swish.
+     */
+    @Test
+    void aParticipantWhoOwesTheFeeGetsTheSwishQrCode() {
+        final EntityId participant = addPending("PARTICIPANT", PARTICIPANT);
+
+        SPEXREGISTER.stubFor(post(urlEqualTo("/swish")).willReturn(aResponse().withHeader("Content-Type", "image/svg+xml").withBody("<svg/>")));
+        invite(participant);
+        login(PARTICIPANT);
+        execute(STEERING_GROUP, "mutation($input: ParticipationSettingsInput!) { participationSettingsUpdate(input: $input) { version } }",
+                Map.of("input", Map.of("revivalId", revival, "version", 0, "swishNumber", "123 456 78 90")));
+        // Nothing to pay yet
+        swishQr(PARTICIPANT).expectStatus().isNotFound();
+
+        jdbcClient.sql("UPDATE participant SET fee = 500 WHERE id = ?").param(participant).update();
+        swishQr(PARTICIPANT).expectStatus().isOk()
+                .expectHeader().contentType("image/svg+xml")
+                .expectBody(String.class).isEqualTo("<svg/>");
+        SPEXREGISTER.verify(postRequestedFor(urlEqualTo("/swish")).withRequestBody(containing("1234567890")));
+
+        // The steering group owes nothing
+        swishQr(STEERING_GROUP).expectStatus().isNotFound();
+    }
+
+    private RestTestClient.ResponseSpec swishQr(final String user) {
+        return restTestClient().get().uri("/api/revivals/{id}/swish-qr", revival).header(HttpHeaders.AUTHORIZATION, token(user)).exchange();
     }
 
     /**

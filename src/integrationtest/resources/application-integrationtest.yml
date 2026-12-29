@@ -26,3 +26,7 @@ revival:
       client-secret: YGXDSS5oiZFf4fnTWfX4LImOToPlVOhF
   mcp:
     authorized-parties: fgv-revival-mcp,fgv-revival-mcp-unbound
+
+server:
+  # On every address, the random port may be one that another program listens on at 127.0.0.1, which then gets the requests
+  address: 127.0.0.1

@@ -16,6 +16,7 @@
 
 package nu.fgv.revival.server.participant;
 
+import nu.fgv.revival.server.revival.Revival;
 import nu.fgv.revival.server.util.jpa.ExternalIds;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -58,6 +59,6 @@ public class ParticipantHttpApi {
                 .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate())
                 .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
                 .header("X-Content-Type-Options", "nosniff")
-                .body(participation.swishQr(ids.idOf(Participant.class, id), locale));
+                .body(participation.swishQr(ids.idOf(Revival.class, id), locale));
     }
 }

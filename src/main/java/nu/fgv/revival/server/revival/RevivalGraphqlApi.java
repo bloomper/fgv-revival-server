@@ -53,11 +53,13 @@ public class RevivalGraphqlApi {
     private final GuideService guideService;
     private final RevivalStatusService statusService;
     private final RevivalTitles titles;
+    private final RevivalHistoryPurge historyPurge;
 
     public RevivalGraphqlApi(final RevivalService service, final RevivalMemberService memberService, final PersonNames personNames,
                              final GuideService guideService, final RevivalStatusService statusService, final RevivalTitles titles,
-                             final ExternalIds ids) {
+                             final RevivalHistoryPurge historyPurge, final ExternalIds ids) {
         this.ids = ids;
+        this.historyPurge = historyPurge;
         this.service = service;
         this.memberService = memberService;
         this.personNames = personNames;
@@ -149,8 +151,11 @@ public class RevivalGraphqlApi {
     }
 
     @MutationMapping
-    public UUID revivalDelete(@Argument final UUID id, @Argument final Long version) {
+    public UUID revivalDelete(@Argument final UUID id, @Argument final Long version, @Argument final boolean purge) {
         service.delete(ids.idOf(Revival.class, id), version);
+        if (purge) {
+            historyPurge.purge(id);
+        }
         return id;
     }
 

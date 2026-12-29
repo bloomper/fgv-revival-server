@@ -466,6 +466,71 @@ class ClosingIntegrationTest extends AbstractIntegrationTest {
     }
 
     /**
+     * Deleting keeps the history, with names written as free text, unless it is purged too.
+     */
+    @Test
+    void aRevivalsHistoryIsPurgedOnlyWhenAsked() {
+        final EntityId kept = createRevival(SNORRE, 2029);
+        final EntityId other = createRevival(NOBEL, 2030);
+
+        for (final EntityId id : List.of(revival, kept, other)) {
+            if (!id.equals(revival)) {
+                addMember(id, DIRECTEUR, "DIRECTEUR", List.of());
+                setStatus(id, "APPROVED");
+                setStatus(id, "ORGANISING");
+            }
+
+            final String meeting = execute(DIRECTEUR, "mutation($input: MeetingCreateInput!) { meetingCreate(input: $input) { id } }",
+                    Map.of("input", Map.of("revivalId", id, "date", "2028-05-01", "attendeeIds", List.of(personId(DIRECTEUR)), "othersPresent", "Kim Extern")))
+                    .path("meetingCreate.id").entity(String.class).get();
+
+            execute(DIRECTEUR, "mutation($id: ID!) { meetingStart(id: $id, version: 0) { id } }", Map.of("id", meeting)).path("meetingStart.id").hasValue();
+            execute(DIRECTEUR, "mutation($input: LogEntryCreateInput!) { logEntryCreate(input: $input) { id } }",
+                    Map.of("input", Map.of("revivalId", id, "meetingId", meeting, "type", "DECISION", "text", "Vi hyr kostymer", "tags", List.of("KOSTYM"),
+                            "owner", Map.of("name", "Kim Extern")))).path("logEntryCreate.id").hasValue();
+        }
+
+        final String delete = "mutation($id: ID!, $v: Int!, $purge: Boolean!) { revivalDelete(id: $id, version: $v, purge: $purge) }";
+
+        expectError(execute(DIRECTEUR, delete, Map.of("id", revival, "v", version(revival), "purge", true)), "FORBIDDEN");
+        assertThat(audited("log_entry_audit", "revival_id = ? AND owner_name = 'Kim Extern'")).isNotEmpty();
+
+        execute(SUPER_ADMIN, delete, Map.of("id", kept, "v", version(kept), "purge", false)).path("revivalDelete").hasValue();
+
+        final long others = historyRows(kept) + historyRows(other);
+
+        execute(SUPER_ADMIN, delete, Map.of("id", revival, "v", version(revival), "purge", true))
+                .path("revivalDelete").entity(String.class).isEqualTo(String.valueOf(revival));
+
+        assertThat(historyRows(revival)).isZero();
+        // What tells its rows by their parent is gone too: nothing is left without one
+        for (final String[] child : new String[][]{{"log_entry_tag_audit", "entry_id", "log_entry_audit"}, {"meeting_attendee_audit", "meeting_id", "meeting_audit"},
+                {"meeting_agenda_point_audit", "meeting_id", "meeting_audit"}, {"revival_member_capability_audit", "member_id", "revival_member_audit"},
+                {"sync_step_audit", "run_id", "sync_run_audit"}}) {
+            assertThat(jdbcClient.sql("SELECT COUNT(*) FROM %s WHERE %s NOT IN (SELECT id FROM %s)".formatted(child[0], child[1], child[2]))
+                    .query(Integer.class).single()).as(child[0]).isZero();
+        }
+        // The other revivals' history is untouched, also the one deleted without purging
+        assertThat(historyRows(kept) + historyRows(other)).isEqualTo(others);
+        assertThat(jdbcClient.sql("SELECT COUNT(*) FROM log_entry_audit WHERE revival_id = ? AND owner_name = 'Kim Extern'").param(kept)
+                .query(Integer.class).single()).isPositive();
+        // No revision is left without changes, and no change without its revision
+        assertThat(jdbcClient.sql("SELECT COUNT(*) FROM revinfo WHERE operation = 'revivalDelete'").query(Integer.class).single()).isEqualTo(1);
+        assertThat(jdbcClient.sql("SELECT COUNT(*) FROM revchanges WHERE rev NOT IN (SELECT id FROM revinfo)").query(Integer.class).single()).isZero();
+    }
+
+    /**
+     * The rows of the revival in every history table that names it.
+     */
+    private long historyRows(final EntityId id) {
+        return jdbcClient.sql("""
+                        SELECT table_name FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'revival_id'
+                        AND RIGHT(table_name, 6) = '_audit'""").query(String.class).list().stream()
+                .mapToLong(table -> jdbcClient.sql("SELECT COUNT(*) FROM %s WHERE revival_id = ?".formatted(table)).param(id).query(Long.class).single())
+                .sum() + jdbcClient.sql("SELECT COUNT(*) FROM revival_audit WHERE id = ?").param(id).query(Long.class).single();
+    }
+
+    /**
      * Every foreign key to {@code person} must be in {@link PersonReferences}, so anonymization knows every reference.
      */
     @Test
