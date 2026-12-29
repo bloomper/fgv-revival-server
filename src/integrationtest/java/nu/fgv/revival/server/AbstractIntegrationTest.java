@@ -112,7 +112,7 @@ public abstract class AbstractIntegrationTest {
     protected static final long SNORRE = 3L;
     protected static final long SPEX_REVIVAL = 99L;
     protected static final String MCP_PATH = "/api/mcp";
-    protected static final WireMockServer SPEXREGISTER = new WireMockServer(options().dynamicPort().http2PlainDisabled(true));
+    protected static final WireMockServer SPEXREGISTER = new WireMockServer(options().bindAddress("127.0.0.1").dynamicPort().http2PlainDisabled(true));
     private static final String SEEDED_BUDGET_CATEGORIES = "'SHOW_TICKETS', 'PARTY_TICKETS', 'FEES', 'SPONSORSHIP', 'OTHER_INCOME', 'VENUE', 'FOOD', "
             + "'PARTY', 'TECHNICAL', 'COSTUMES', 'SCENERY', 'MARKETING', 'PRINTING', 'HELPERS', 'ADMIN', 'OTHER_COST'";
     private static final String SEEDED_BUDGET_CATEGORY_NAMES = "'Biljetter föreställning', 'Biljetter kalas', 'Spexpengar', 'Sponsring', "
