@@ -34,7 +34,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import static nu.fgv.revival.server.guide.GuideMapper.GUIDE_MAPPER;
 
 /**
  * Reading the guide: published versions, the draft for super admins, and a revival's pinned version. Every method asks
@@ -126,7 +125,7 @@ public class GuideService {
     public List<GuideVersionSummaryDto> findPublished() {
         guideAccess.requireRead(callerService.current());
         return versionRepository.findByStatusOrderByPublishedAtDescIdDesc(GuideVersionStatus.PUBLISHED).stream()
-                .map(GUIDE_MAPPER::toSummary)
+                .map(GuideVersion::toSummary)
                 .toList();
     }
 
@@ -286,7 +285,7 @@ public class GuideService {
      */
     @Transactional(readOnly = true)
     public @Nullable GuideVersionSummaryDto summary(final @Nullable Long versionId) {
-        return versionId == null ? null : versionRepository.findById(versionId).map(GUIDE_MAPPER::toSummary).orElse(null);
+        return versionId == null ? null : versionRepository.findById(versionId).map(GuideVersion::toSummary).orElse(null);
     }
 
     /**
@@ -294,7 +293,7 @@ public class GuideService {
      */
     @Transactional(readOnly = true)
     public Optional<GuideVersionSummaryDto> latestSummary() {
-        return versionRepository.findFirstByStatusOrderByPublishedAtDescIdDesc(GuideVersionStatus.PUBLISHED).map(GUIDE_MAPPER::toSummary);
+        return versionRepository.findFirstByStatusOrderByPublishedAtDescIdDesc(GuideVersionStatus.PUBLISHED).map(GuideVersion::toSummary);
     }
 
     public record SearchResult(GuideVersionView version, List<GuideSearch.Hit> hits) {

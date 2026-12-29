@@ -79,7 +79,7 @@ public class UpcomingRevivals {
 
         return revivals.stream()
                 .map(revival -> {
-                    final List<RevivalShowDto> shows = RevivalMapper.REVIVAL_MAPPER.toShowDtos(revival.getShows());
+                    final List<RevivalShowDto> shows = RevivalShow.toDtos(revival.getShows());
 
                     return lastDay(revival, shows).isBefore(today) ? null : new UpcomingRevivalDto(revival.getUuid(),
                             titles.of(spexById.get(revival.getSpexId()), revival.getYear(), locale), revival.getYear(), revival.getPremiereDate(), shows);

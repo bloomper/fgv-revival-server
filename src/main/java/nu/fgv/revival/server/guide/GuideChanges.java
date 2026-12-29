@@ -39,8 +39,8 @@ public final class GuideChanges {
 
     public static Result compare(final GuideVersionView from, final GuideVersionView to) {
         return new Result(
-                GuideMapper.GUIDE_MAPPER.toSummary(from),
-                GuideMapper.GUIDE_MAPPER.toSummary(to),
+                from.toSummary(),
+                to.toSummary(),
                 languagesChanged(from.introduction(), to.introduction()),
                 chapters(from, to),
                 sections(from, to),

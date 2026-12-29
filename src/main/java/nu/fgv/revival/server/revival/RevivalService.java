@@ -50,7 +50,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-import static nu.fgv.revival.server.revival.RevivalMapper.REVIVAL_MAPPER;
 import static org.springframework.util.StringUtils.hasText;
 
 /**
@@ -184,7 +183,10 @@ public class RevivalService {
     }
 
     private RevivalDto toDto(final Caller caller, final Revival revival, final SpexDto spex, final List<GuideVersionSummaryDto> published) {
-        return REVIVAL_MAPPER.toDto(revival, spex, accessPolicy.permissions(caller, revival, published));
+        return new RevivalDto(revival.getUuid(), spex, revival.getYear(), revival.getPremiereDate(), RevivalShow.toDtos(revival.getShows()),
+                revival.getStatus(), revival.getGuideVersionUuid(), revival.getVersion(), revival.getCreatedBy(), revival.getCreatedAt(),
+                revival.getLastModifiedBy(), revival.getLastModifiedAt(), revival.getAnonymizedAt(),
+                accessPolicy.permissions(caller, revival, published));
     }
 
     private RevivalDto toDto(final Caller caller, final Revival revival) {
@@ -284,7 +286,8 @@ public class RevivalService {
             return List.of();
         }
         return statusChangeRepository.findByRevivalIdOrderByChangedAtDescIdDesc(id).stream()
-                .map(REVIVAL_MAPPER::toHistoryDto)
+                .map(change -> new RevivalStatusChangeHistoryDto(change.getFromStatus(), change.getToStatus(), change.getChangedBy(),
+                        change.getChangedAt()))
                 .toList();
     }
 

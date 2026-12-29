@@ -30,7 +30,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
 
-import static nu.fgv.revival.server.person.MeMapper.ME_MAPPER;
 
 /**
  * @author Anders Jacobsson
@@ -74,6 +73,8 @@ public class MeService {
                 })
                 .toList();
 
-        return ME_MAPPER.toDto(caller.person(), caller.globalRoles().stream().sorted().toList(), roles);
+        final Person person = caller.person();
+
+        return new MeDto(person.getUuid(), person.getDisplayName(), person.getEmail(), caller.globalRoles().stream().sorted().toList(), roles);
     }
 }

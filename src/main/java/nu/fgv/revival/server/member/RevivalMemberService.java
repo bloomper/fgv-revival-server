@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -46,7 +47,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static nu.fgv.revival.server.member.RevivalMemberMapper.REVIVAL_MEMBER_MAPPER;
 import static nu.fgv.revival.server.person.CallerService.normalizedEmail;
 import static org.springframework.util.StringUtils.hasText;
 
@@ -103,7 +103,9 @@ public class RevivalMemberService {
     private static RevivalMemberDto toDto(final RevivalMember member, final Person person, final boolean showEmail) {
         final String email = !showEmail ? null : person != null ? person.getEmail() : member.getPendingEmail();
 
-        return REVIVAL_MEMBER_MAPPER.toDto(member, person != null ? person.getDisplayName() : null, email);
+        // Copied, so that the capabilities are read from the database now
+        return new RevivalMemberDto(member.getUuid(), member.getRole(), new LinkedHashSet<>(member.getCapabilities()), member.getState(),
+                person != null ? person.getDisplayName() : null, email, member.getInvitedAt(), member.getVersion());
     }
 
     private static @Nullable String name(final @Nullable String name) {
