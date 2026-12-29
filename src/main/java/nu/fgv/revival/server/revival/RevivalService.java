@@ -359,7 +359,8 @@ public class RevivalService {
     }
 
     /**
-     * Removes the revival with everything that belongs to it, which only a super admin may do.
+     * Removes the revival with everything that belongs to it, which only a super admin may do. Its history stays, unless
+     * it is purged with {@link RevivalHistoryPurge}.
      */
     @Transactional
     public void delete(final Long id, final Long version) {

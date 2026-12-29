@@ -21,8 +21,11 @@ extend type Mutation {
     "Changes status. SUPER_ADMIN: any. Directeur: next step only."
     revivalStatusChange(input: RevivalStatusChangeInput!): Revival!
 
-    "SUPER_ADMIN. Removes the revival with everything that belongs to it. Returns its id."
-    revivalDelete(id: ID!, version: Int!): ID!
+    """
+    SUPER_ADMIN. Removes the revival with everything that belongs to it. Its history stays, with names written as free text,
+    unless purge is given, which removes that too for good. Returns its id.
+    """
+    revivalDelete(id: ID!, version: Int!, purge: Boolean! = false): ID!
 }
 
 enum RevivalStatus {
