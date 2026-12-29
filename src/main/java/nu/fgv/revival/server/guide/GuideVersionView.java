@@ -108,4 +108,8 @@ public record GuideVersionView(UUID id,
     public record Item(UUID id, String key, String chapterKey, @Nullable String sectionKey, String type,
                        GuideItemKind kind, Text text, Long version) {
     }
+
+    public GuideVersionSummaryDto toSummary() {
+        return new GuideVersionSummaryDto(id, label, note, publishedAt, publishedBy, version);
+    }
 }

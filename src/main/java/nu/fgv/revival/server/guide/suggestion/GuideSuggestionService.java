@@ -55,7 +55,6 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static nu.fgv.revival.server.guide.GuideMapper.GUIDE_MAPPER;
 import static org.springframework.util.StringUtils.hasText;
 
 /**
@@ -421,7 +420,7 @@ public class GuideSuggestionService implements DraftSuggestions, GuideDraftServi
         final GuideVersionSummaryDto publishedIn = suggestion.getAcceptedIntoVersionId() == null ? null
                 : versionRepository.findById(suggestion.getAcceptedIntoVersionId())
                 .filter(version -> version.getStatus() == GuideVersionStatus.PUBLISHED)
-                .map(GUIDE_MAPPER::toSummary)
+                .map(GuideVersion::toSummary)
                 .orElse(null);
         final String sv = suggestion.getProposedTextSv();
         final String en = suggestion.getProposedTextEn();
@@ -433,7 +432,7 @@ public class GuideSuggestionService implements DraftSuggestions, GuideDraftServi
                 new GuideSuggestionDto.Revival(revival.getUuid(), revival.getSpexId(), revival.getYear()),
                 suggestion.getAuthorUuid(),
                 suggestion.getAuthorId().equals(caller.person().getId()),
-                GUIDE_MAPPER.toSummary(madeOn),
+                madeOn.toSummary(),
                 suggestion.getChapterKey(),
                 madeOn.chapter(suggestion.getChapterKey()).map(GuideVersionView.Chapter::title).orElse(null),
                 suggestion.getSectionKey(),

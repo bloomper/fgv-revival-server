@@ -16,7 +16,6 @@
 
 package nu.fgv.revival.server.revival;
 
-import nu.fgv.revival.server.guide.GuideMapper;
 import nu.fgv.revival.server.guide.GuideVersion;
 import nu.fgv.revival.server.guide.GuideVersionRepository;
 import nu.fgv.revival.server.guide.GuideVersionStatus;
@@ -77,7 +76,7 @@ public class RevivalGuideVersions {
      */
     public List<GuideVersionSummaryDto> published() {
         return versionRepository.findByStatusOrderByPublishedAtDescIdDesc(GuideVersionStatus.PUBLISHED).stream()
-                .map(GuideMapper.GUIDE_MAPPER::toSummary)
+                .map(GuideVersion::toSummary)
                 .toList();
     }
 

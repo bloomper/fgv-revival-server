@@ -35,6 +35,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -84,5 +85,12 @@ public class RevivalShow {
 
     RevivalShowDto toDto() {
         return new RevivalShowDto(date, time == null ? null : time.format(TIME_FORMAT), venue);
+    }
+
+    /**
+     * Ordered by date, then venue, whatever order they were loaded in.
+     */
+    static List<RevivalShowDto> toDtos(final List<RevivalShow> shows) {
+        return shows.stream().map(RevivalShow::toDto).sorted(RevivalShowDto.ORDER).toList();
     }
 }

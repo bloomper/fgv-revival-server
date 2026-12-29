@@ -96,4 +96,7 @@ public class GuideVersion extends AbstractAuditable {
         return status == GuideVersionStatus.DRAFT;
     }
 
+    public GuideVersionSummaryDto toSummary() {
+        return new GuideVersionSummaryDto(uuid, label, note, publishedAt, publishedBy, getVersion());
+    }
 }
